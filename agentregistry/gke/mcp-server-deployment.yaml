@@ -20,15 +20,6 @@ metadata:
   labels:
     # GKE takes this label and registers the deployment as an MCP server
     registry.gke.io/functional-type: "MCP_SERVER"
-  annotations:
-    # Endpoint URLs where the GKE controller can access this MCP server
-    modelcontextprotocol.info/urls: |
-      - https://my-mcp-server.default.svc.cluster.local/mcp
-    # Defines structural capabilities for the MCP server card
-    modelcontextprotocol.info/capabilities: |
-      card:
-        endpoint: "/mcp"
-        protocol: "HTTP"
 spec:
   selector:
     matchLabels:
@@ -44,4 +35,27 @@ spec:
       containers:
       - name: server
         image: gcr.io/PROJECT_ID/my-mcp-server:1.0.0
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        - name: PORT
+          value: "8080"
+---
+# Kubernetes Service for in-cluster network routing to the MCP server pod
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-mcp-server
+  labels:
+    app: my-mcp-server
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8080
+    targetPort: 8080
+    protocol: TCP
+    name: http
+  selector:
+    app: my-mcp-server
 # [END agentregistry_gke_mcp_server_manifest]
